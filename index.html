@@ -51,7 +51,7 @@
   let viewW = 0, viewH = 0;
 
   // ===== BEST保存（スコア + 名前）=====
-  const BEST_KEY = "laneRaceBestNeon_RP8_V3_SIREN";
+  const BEST_KEY = "laneRaceBestNeon_RP8_FINAL";
   function loadBestObj(){
     try{
       const raw = localStorage.getItem(BEST_KEY);
@@ -86,14 +86,14 @@
   window.addEventListener("resize", resize);
   resize();
 
-  // ===== SVG画像 =====
+  // ===== SVG画像ユーティリティ =====
   function svgToImg(svg){
     const img = new Image();
     img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     return img;
   }
 
-  // 自車：ステップワゴン(RP8)風 上から（白）
+  // ===== 自車：ステップワゴン(RP8)風 上から（白）=====
   const playerCar = svgToImg(`
     <svg xmlns="http://www.w3.org/2000/svg" width="92" height="156" viewBox="0 0 92 156">
       <defs>
@@ -124,86 +124,97 @@
       <circle cx="18" cy="120" r="7" fill="#0a0a0a"/><circle cx="74" cy="120" r="7" fill="#0a0a0a"/>
     </svg>`);
 
-  // 敵：アルファード黒
-  const enemyAlphardBlack = svgToImg(`
+  // ===== 敵：アルファード（金）=====
+  const enemyAlphardGold = svgToImg(`
     <svg xmlns="http://www.w3.org/2000/svg" width="96" height="160" viewBox="0 0 96 160">
       <defs>
-        <linearGradient id="blk" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stop-color="#2a2a2f"/><stop offset="1" stop-color="#0a0b0f"/>
+        <linearGradient id="gold" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="#ffe27a"/>
+          <stop offset="0.5" stop-color="#d4af37"/>
+          <stop offset="1" stop-color="#9c7a00"/>
         </linearGradient>
         <linearGradient id="glass" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stop-color="#2b3446"/><stop offset="1" stop-color="#0b1020"/>
+          <stop offset="0" stop-color="#2b3446"/>
+          <stop offset="1" stop-color="#0b1020"/>
         </linearGradient>
       </defs>
       <ellipse cx="48" cy="86" rx="29" ry="58" fill="rgba(0,0,0,0.26)"/>
-      <rect x="22" y="10" width="52" height="140" rx="12" fill="url(#blk)" stroke="rgba(255,255,255,0.10)" stroke-width="1"/>
-      <rect x="26" y="12" width="44" height="18" rx="8" fill="rgba(255,255,255,0.06)"/>
-      <path d="M28 17 H68" stroke="rgba(255,255,255,0.18)" stroke-width="2"/>
-      <path d="M28 22 H68" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+      <rect x="22" y="10" width="52" height="140" rx="12"
+            fill="url(#gold)" stroke="rgba(0,0,0,0.25)" stroke-width="1"/>
+      <rect x="26" y="12" width="44" height="18" rx="8" fill="rgba(255,255,255,0.15)"/>
+      <path d="M28 17 H68" stroke="rgba(0,0,0,0.22)" stroke-width="2"/>
+      <path d="M28 22 H68" stroke="rgba(0,0,0,0.16)" stroke-width="2"/>
       <rect x="28" y="34" width="40" height="26" rx="7" fill="url(#glass)"/>
       <rect x="26" y="62" width="44" height="60" rx="10" fill="url(#glass)" opacity="0.95"/>
       <rect x="28" y="126" width="40" height="14" rx="6" fill="url(#glass)" opacity="0.88"/>
-      <rect x="24" y="12" width="10" height="10" rx="3" fill="rgba(180,255,255,0.45)"/>
-      <rect x="62" y="12" width="10" height="10" rx="3" fill="rgba(180,255,255,0.45)"/>
-      <rect x="24" y="138" width="10" height="10" rx="3" fill="rgba(255,80,120,0.50)"/>
-      <rect x="62" y="138" width="10" height="10" rx="3" fill="rgba(255,80,120,0.50)"/>
+      <rect x="24" y="12" width="10" height="10" rx="3" fill="rgba(200,255,255,0.55)"/>
+      <rect x="62" y="12" width="10" height="10" rx="3" fill="rgba(200,255,255,0.55)"/>
+      <rect x="24" y="138" width="10" height="10" rx="3" fill="rgba(255,80,120,0.55)"/>
+      <rect x="62" y="138" width="10" height="10" rx="3" fill="rgba(255,80,120,0.55)"/>
       <circle cx="20" cy="46" r="7" fill="#050505"/><circle cx="76" cy="46" r="7" fill="#050505"/>
       <circle cx="20" cy="124" r="7" fill="#050505"/><circle cx="76" cy="124" r="7" fill="#050505"/>
     </svg>`);
 
-  // 敵：ヴォクシー白
-  const enemyVoxyWhite = svgToImg(`
+  // ===== 敵：ヴォクシー（青）=====
+  const enemyVoxyBlue = svgToImg(`
     <svg xmlns="http://www.w3.org/2000/svg" width="92" height="156" viewBox="0 0 92 156">
       <defs>
-        <linearGradient id="w" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d7dde7"/>
+        <linearGradient id="blue" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="#6bb8ff"/>
+          <stop offset="1" stop-color="#004fa3"/>
         </linearGradient>
         <linearGradient id="glass" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stop-color="#2b3446"/><stop offset="1" stop-color="#0b1020"/>
+          <stop offset="0" stop-color="#2b3446"/>
+          <stop offset="1" stop-color="#0b1020"/>
         </linearGradient>
       </defs>
       <ellipse cx="46" cy="84" rx="28" ry="56" fill="rgba(0,0,0,0.22)"/>
-      <rect x="20" y="10" width="52" height="136" rx="10" fill="url(#w)" stroke="rgba(0,0,0,0.16)" stroke-width="1"/>
-      <rect x="24" y="12" width="44" height="14" rx="4" fill="rgba(0,0,0,0.10)"/>
+      <rect x="20" y="10" width="52" height="136" rx="10"
+            fill="url(#blue)" stroke="rgba(0,0,0,0.20)" stroke-width="1"/>
+      <rect x="24" y="12" width="44" height="14" rx="4" fill="rgba(255,255,255,0.10)"/>
       <path d="M24 20 H68" stroke="rgba(0,0,0,0.18)" stroke-width="2"/>
       <rect x="28" y="30" width="36" height="24" rx="6" fill="url(#glass)"/>
       <rect x="26" y="56" width="40" height="62" rx="9" fill="url(#glass)"/>
       <rect x="28" y="122" width="36" height="16" rx="6" fill="url(#glass)" opacity="0.9"/>
-      <rect x="22" y="12" width="10" height="10" rx="3" fill="rgba(180,255,255,0.50)"/>
-      <rect x="60" y="12" width="10" height="10" rx="3" fill="rgba(180,255,255,0.50)"/>
+      <rect x="22" y="12" width="10" height="10" rx="3" fill="rgba(200,255,255,0.55)"/>
+      <rect x="60" y="12" width="10" height="10" rx="3" fill="rgba(200,255,255,0.55)"/>
       <rect x="22" y="134" width="10" height="10" rx="3" fill="rgba(255,90,130,0.48)"/>
       <rect x="60" y="134" width="10" height="10" rx="3" fill="rgba(255,90,130,0.48)"/>
       <circle cx="18" cy="44" r="7" fill="#0a0a0a"/><circle cx="74" cy="44" r="7" fill="#0a0a0a"/>
       <circle cx="18" cy="120" r="7" fill="#0a0a0a"/><circle cx="74" cy="120" r="7" fill="#0a0a0a"/>
     </svg>`);
 
-  // 敵：セレナ赤
-  const enemySerenaRed = svgToImg(`
+  // ===== 敵：セレナ（シルバー）=====
+  const enemySerenaSilver = svgToImg(`
     <svg xmlns="http://www.w3.org/2000/svg" width="92" height="156" viewBox="0 0 92 156">
       <defs>
-        <linearGradient id="r" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stop-color="#ff5a6a"/><stop offset="1" stop-color="#b0122a"/>
+        <linearGradient id="silver" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="#f5f7fb"/>
+          <stop offset="0.6" stop-color="#c9ced8"/>
+          <stop offset="1" stop-color="#8e95a3"/>
         </linearGradient>
         <linearGradient id="glass" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stop-color="#2b3446"/><stop offset="1" stop-color="#0b1020"/>
+          <stop offset="0" stop-color="#2b3446"/>
+          <stop offset="1" stop-color="#0b1020"/>
         </linearGradient>
       </defs>
       <ellipse cx="46" cy="84" rx="28" ry="56" fill="rgba(0,0,0,0.22)"/>
-      <rect x="20" y="10" width="52" height="136" rx="12" fill="url(#r)" stroke="rgba(255,255,255,0.10)" stroke-width="1"/>
-      <rect x="24" y="12" width="44" height="14" rx="7" fill="rgba(255,255,255,0.08)"/>
-      <path d="M26 20 H66" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+      <rect x="20" y="10" width="52" height="136" rx="12"
+            fill="url(#silver)" stroke="rgba(0,0,0,0.18)" stroke-width="1"/>
+      <rect x="24" y="12" width="44" height="14" rx="7" fill="rgba(0,0,0,0.08)"/>
+      <path d="M26 20 H66" stroke="rgba(0,0,0,0.16)" stroke-width="2"/>
       <rect x="28" y="30" width="36" height="24" rx="7" fill="url(#glass)"/>
       <rect x="26" y="56" width="40" height="62" rx="10" fill="url(#glass)"/>
       <rect x="28" y="122" width="36" height="16" rx="6" fill="url(#glass)" opacity="0.9"/>
-      <rect x="22" y="12" width="10" height="10" rx="3" fill="rgba(180,255,255,0.45)"/>
-      <rect x="60" y="12" width="10" height="10" rx="3" fill="rgba(180,255,255,0.45)"/>
+      <rect x="22" y="12" width="10" height="10" rx="3" fill="rgba(200,255,255,0.50)"/>
+      <rect x="60" y="12" width="10" height="10" rx="3" fill="rgba(200,255,255,0.50)"/>
       <rect x="22" y="134" width="10" height="10" rx="3" fill="rgba(255,90,130,0.55)"/>
       <rect x="60" y="134" width="10" height="10" rx="3" fill="rgba(255,90,130,0.55)"/>
       <circle cx="18" cy="44" r="7" fill="#0a0a0a"/><circle cx="74" cy="44" r="7" fill="#0a0a0a"/>
       <circle cx="18" cy="120" r="7" fill="#0a0a0a"/><circle cx="74" cy="120" r="7" fill="#0a0a0a"/>
     </svg>`);
 
-  // パトカー
+  // ===== レア：パトカー =====
   const enemyPatrolCar = svgToImg(`
     <svg xmlns="http://www.w3.org/2000/svg" width="92" height="156" viewBox="0 0 92 156">
       <defs>
@@ -230,7 +241,7 @@
       <circle cx="18" cy="120" r="7" fill="#0a0a0a"/><circle cx="74" cy="120" r="7" fill="#0a0a0a"/>
     </svg>`);
 
-  // ===== オーディオ =====
+  // ===== オーディオ（iPhone: 最初のタップ後に有効）=====
   let audioCtx=null, master=null, engine=null, engineGain=null, started=false;
 
   function startAudioOnce(){
@@ -242,7 +253,6 @@
     master.gain.value = 0.18;
     master.connect(audioCtx.destination);
 
-    // engine
     engine = audioCtx.createOscillator();
     engine.type = "triangle";
     engine.frequency.value = 95;
@@ -254,14 +264,12 @@
 
     started = true;
   }
-
   function setEngine(speed){
     if(!started) return;
     const t = audioCtx.currentTime;
     const f = 95 + (speed-260)*0.28;
     engine.frequency.setTargetAtTime(Math.max(85, Math.min(330, f)), t, 0.05);
   }
-
   function blip(freq=600, dur=0.06){
     if(!started) return;
     const t = audioCtx.currentTime;
@@ -273,7 +281,6 @@
     o.connect(g).connect(master);
     o.start(t); o.stop(t+dur);
   }
-
   function crash(){
     if(!started) return;
     blip(180, 0.12);
@@ -293,12 +300,10 @@
     gain.gain.linearRampToValueAtTime(0.10, t0 + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55);
 
-    // 周波数を上げ下げして「ウゥ〜」感
     osc.frequency.setValueAtTime(520, t0);
     osc.frequency.linearRampToValueAtTime(760, t0 + 0.18);
     osc.frequency.linearRampToValueAtTime(560, t0 + 0.38);
 
-    // 少しビブラート
     const lfo = audioCtx.createOscillator();
     lfo.type = "sine";
     lfo.frequency.setValueAtTime(7.5, t0);
@@ -314,11 +319,11 @@
     lfo.stop(t0 + 0.55);
   }
 
-  // ===== 敵タイプ（バイク無し）=====
+  // ===== 敵タイプ（色分け + レアパトカー）=====
   const ENEMY_TYPES = [
-    { name:"alphard_black", img: enemyAlphardBlack, w:96, h:160, hitX:30, hitY:56, weight: 40 },
-    { name:"voxy_white",    img: enemyVoxyWhite,    w:92, h:156, hitX:30, hitY:54, weight: 35 },
-    { name:"serena_red",    img: enemySerenaRed,    w:92, h:156, hitX:30, hitY:54, weight: 25 },
+    { name:"alphard_gold",  img: enemyAlphardGold,  w:96, h:160, hitX:30, hitY:56, weight: 40 },
+    { name:"voxy_blue",     img: enemyVoxyBlue,     w:92, h:156, hitX:30, hitY:54, weight: 35 },
+    { name:"serena_silver", img: enemySerenaSilver, w:92, h:156, hitX:30, hitY:54, weight: 25 },
     { name:"patrol",        img: enemyPatrolCar,    w:92, h:156, hitX:30, hitY:54, weight: 6  },
   ];
   function pickEnemyType(){
@@ -355,12 +360,11 @@
 
   function spawn(){
     const type = pickEnemyType();
-    // ★パトカーが出た瞬間だけ鳴らす
-    if(type.name === "patrol") patrolWooo();
-
+    if(type.name === "patrol") patrolWooo(); // ★出現時だけ
     game.obs.push({ lane: Math.floor(Math.random()*LANES), y: -210, type });
   }
 
+  // ===== ネオン道路描画 =====
   function renderNeonRoad(){
     const {left, right} = roadEdges();
     const roadW = right - left;
@@ -452,7 +456,7 @@
     }
   }
 
-  // パトカーだけサイレン点滅（描画）
+  // ★パトカーだけ点滅ライトバー描画
   function drawSirenIfPatrol(typeName, cx, cy, w, h){
     if(typeName !== "patrol") return;
 
@@ -463,7 +467,6 @@
 
     const barW = w * 0.28;
     const barH = h * 0.05;
-
     const x = cx - barW/2;
     const y = cy - h*0.34;
 
@@ -543,6 +546,7 @@
   function render(){
     renderNeonRoad();
 
+    // 自車（サイズはお好みで調整OK）
     drawCar(playerCar, laneX(game.lane), viewH-130, 92, 156);
 
     for(const o of game.obs){
@@ -576,7 +580,7 @@
   }
   requestAnimationFrame(loop);
 
-  // input
+  // 入力
   canvas.addEventListener("pointerdown",(e)=>{
     startAudioOnce(); // iPhoneで音を出す“解錠”
     if(game.over) return;
