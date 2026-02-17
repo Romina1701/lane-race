@@ -3,19 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>5 Lane Car Race</title>
+<title>5 Lane Car Race - Neon Night</title>
 <style>
-  html,body{margin:0;height:100%;background:#111;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;}
-  canvas{display:block;margin:0 auto;background:#222;touch-action:none;}
+  html,body{margin:0;height:100%;background:#05060a;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;}
+  canvas{display:block;margin:0 auto;background:#111;touch-action:none;}
   .ui{
-    position:fixed;top:10px;left:10px;color:#fff;background:rgba(0,0,0,.42);
-    padding:10px 12px;border-radius:12px;font-size:16px;line-height:1.35;
-    min-width:180px;
+    position:fixed;top:10px;left:10px;color:#fff;background:rgba(0,0,0,.45);
+    padding:10px 12px;border-radius:12px;font-size:16px;line-height:1.35;min-width:190px;
+    backdrop-filter: blur(6px);
   }
   .row{display:flex;gap:10px;align-items:baseline;justify-content:space-between;}
-  .small{opacity:.85;font-size:13px;margin-top:4px;}
-  .barWrap{margin-top:6px;height:8px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;}
-  .bar{height:100%;width:10%;background:rgba(255,255,255,.55);}
+  .small{opacity:.85;font-size:13px;margin-top:6px;}
+  .barWrap{margin-top:6px;height:8px;border-radius:999px;background:rgba(255,255,255,.10);overflow:hidden;}
+  .bar{
+    height:100%;
+    width:10%;
+    background: linear-gradient(90deg, rgba(0,255,255,.55), rgba(255,0,255,.60), rgba(255,190,0,.55));
+    filter: blur(.1px);
+  }
   .btn{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:12px 18px;font-size:18px;border:none;border-radius:12px;display:none;}
 </style>
 </head>
@@ -44,7 +49,7 @@
   let viewW = 0, viewH = 0;
 
   // ===== BEST保存 =====
-  const BEST_KEY = "laneRaceBestV2";
+  const BEST_KEY = "laneRaceBestNeonV1";
   function loadBest(){
     const v = Number(localStorage.getItem(BEST_KEY) || 0);
     return Number.isFinite(v) ? v : 0;
@@ -74,51 +79,59 @@
     return img;
   }
 
+  // プレイヤー車（ネオンブルー）
   const playerCar = svgToImg(`
     <svg xmlns="http://www.w3.org/2000/svg" width="72" height="120" viewBox="0 0 72 120">
-      <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1">
-        <stop offset="0" stop-color="#7cf"/><stop offset="1" stop-color="#2680ff"/>
-      </linearGradient></defs>
-      <rect x="16" y="10" width="40" height="100" rx="14" fill="url(#g)"/>
+      <defs>
+        <linearGradient id="g" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="#6dfcff"/><stop offset="1" stop-color="#2a6bff"/>
+        </linearGradient>
+        <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="2" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      <rect x="16" y="10" width="40" height="100" rx="14" fill="url(#g)" filter="url(#glow)"/>
       <rect x="22" y="22" width="28" height="22" rx="8" fill="rgba(255,255,255,.35)"/>
-      <rect x="22" y="52" width="28" height="40" rx="10" fill="rgba(0,0,0,.18)"/>
-      <circle cx="18" cy="30" r="7" fill="#111"/><circle cx="54" cy="30" r="7" fill="#111"/>
-      <circle cx="18" cy="88" r="7" fill="#111"/><circle cx="54" cy="88" r="7" fill="#111"/>
+      <rect x="22" y="52" width="28" height="40" rx="10" fill="rgba(0,0,0,.22)"/>
+      <circle cx="18" cy="30" r="7" fill="#0a0a0a"/><circle cx="54" cy="30" r="7" fill="#0a0a0a"/>
+      <circle cx="18" cy="88" r="7" fill="#0a0a0a"/><circle cx="54" cy="88" r="7" fill="#0a0a0a"/>
+      <path d="M22 12 L50 12" stroke="rgba(0,255,255,.55)" stroke-width="2"/>
     </svg>`);
 
   const enemyCar = svgToImg(`
     <svg xmlns="http://www.w3.org/2000/svg" width="72" height="120" viewBox="0 0 72 120">
       <defs><linearGradient id="r" x1="0" x2="0" y1="0" y2="1">
-        <stop offset="0" stop-color="#ff7a7a"/><stop offset="1" stop-color="#ff2f2f"/>
+        <stop offset="0" stop-color="#ff6bd6"/><stop offset="1" stop-color="#ff2f6b"/>
       </linearGradient></defs>
       <rect x="16" y="10" width="40" height="100" rx="14" fill="url(#r)"/>
-      <rect x="22" y="22" width="28" height="22" rx="8" fill="rgba(255,255,255,.28)"/>
-      <rect x="22" y="52" width="28" height="40" rx="10" fill="rgba(0,0,0,.20)"/>
-      <circle cx="18" cy="30" r="7" fill="#111"/><circle cx="54" cy="30" r="7" fill="#111"/>
-      <circle cx="18" cy="88" r="7" fill="#111"/><circle cx="54" cy="88" r="7" fill="#111"/>
+      <rect x="22" y="22" width="28" height="22" rx="8" fill="rgba(255,255,255,.26)"/>
+      <rect x="22" y="52" width="28" height="40" rx="10" fill="rgba(0,0,0,.22)"/>
+      <circle cx="18" cy="30" r="7" fill="#0a0a0a"/><circle cx="54" cy="30" r="7" fill="#0a0a0a"/>
+      <circle cx="18" cy="88" r="7" fill="#0a0a0a"/><circle cx="54" cy="88" r="7" fill="#0a0a0a"/>
     </svg>`);
 
   const enemyTruck = svgToImg(`
     <svg xmlns="http://www.w3.org/2000/svg" width="86" height="150" viewBox="0 0 86 150">
       <defs><linearGradient id="t" x1="0" x2="0" y1="0" y2="1">
-        <stop offset="0" stop-color="#ffd36a"/><stop offset="1" stop-color="#ff9a1f"/>
+        <stop offset="0" stop-color="#ffe66a"/><stop offset="1" stop-color="#ff8b2a"/>
       </linearGradient></defs>
       <rect x="18" y="10" width="50" height="125" rx="12" fill="url(#t)"/>
-      <rect x="26" y="24" width="34" height="26" rx="8" fill="rgba(255,255,255,.25)"/>
-      <rect x="26" y="58" width="34" height="60" rx="10" fill="rgba(0,0,0,.18)"/>
-      <circle cx="20" cy="35" r="8" fill="#111"/><circle cx="66" cy="35" r="8" fill="#111"/>
-      <circle cx="20" cy="110" r="8" fill="#111"/><circle cx="66" cy="110" r="8" fill="#111"/>
+      <rect x="26" y="24" width="34" height="26" rx="8" fill="rgba(255,255,255,.22)"/>
+      <rect x="26" y="58" width="34" height="60" rx="10" fill="rgba(0,0,0,.20)"/>
+      <circle cx="20" cy="35" r="8" fill="#0a0a0a"/><circle cx="66" cy="35" r="8" fill="#0a0a0a"/>
+      <circle cx="20" cy="110" r="8" fill="#0a0a0a"/><circle cx="66" cy="110" r="8" fill="#0a0a0a"/>
     </svg>`);
 
   const enemyBike = svgToImg(`
     <svg xmlns="http://www.w3.org/2000/svg" width="52" height="120" viewBox="0 0 52 120">
       <defs><linearGradient id="b" x1="0" x2="0" y1="0" y2="1">
-        <stop offset="0" stop-color="#b2ffb2"/><stop offset="1" stop-color="#24d26a"/>
+        <stop offset="0" stop-color="#6dffb0"/><stop offset="1" stop-color="#16c7ff"/>
       </linearGradient></defs>
       <rect x="18" y="12" width="16" height="92" rx="8" fill="url(#b)"/>
-      <rect x="16" y="26" width="20" height="18" rx="7" fill="rgba(255,255,255,.25)"/>
-      <circle cx="14" cy="30" r="6" fill="#111"/><circle cx="38" cy="30" r="6" fill="#111"/>
-      <circle cx="14" cy="92" r="6" fill="#111"/><circle cx="38" cy="92" r="6" fill="#111"/>
+      <rect x="16" y="26" width="20" height="18" rx="7" fill="rgba(255,255,255,.20)"/>
+      <circle cx="14" cy="30" r="6" fill="#0a0a0a"/><circle cx="38" cy="30" r="6" fill="#0a0a0a"/>
+      <circle cx="14" cy="92" r="6" fill="#0a0a0a"/><circle cx="38" cy="92" r="6" fill="#0a0a0a"/>
     </svg>`);
 
   // ===== 音 =====
@@ -182,21 +195,131 @@
 
   let game;
   function reset(){
-    game = { speed:280, dist:0, lane:2, obs:[], spawnT:0, spawnR:0.62, over:false, scroll:0 };
+    game = { speed:280, dist:0, lane:2, obs:[], spawnT:0, spawnR:0.62, over:false, scroll:0, glowT:0 };
     restartBtn.style.display="none";
     if(started) engineGain.gain.setTargetAtTime(0.08, audioCtx.currentTime, 0.15);
   }
   reset();
 
   function spawn(){
-    game.obs.push({ lane: Math.floor(Math.random()*LANES), y: -140, type: pickEnemyType() });
+    game.obs.push({ lane: Math.floor(Math.random()*LANES), y: -160, type: pickEnemyType() });
   }
 
-  // ===== 道路描画パラメータ =====
+  // ===== 速度表示（0〜300km/h）=====
+  // 内部speed(px/s)をkm/hっぽい表示に変換し、上限300でクリップ
+  // 280px/s付近→約120km/hくらい、加速で300へ近づくイメージ
+  function speedToKmh(pxPerSec){
+    const kmh = Math.floor(pxPerSec * 0.42); // スケール調整（実用っぽい帯に合わせる）
+    return Math.max(0, Math.min(300, kmh));
+  }
+
+  // ===== ネオン道路描画 =====
   function roadEdges(){
-    // 道の左右端（路肩含む）を少し内側に寄せる
-    const pad = Math.max(18, viewW * 0.08);
+    const pad = Math.max(18, viewW * 0.09);
     return { left: pad, right: viewW - pad };
+  }
+
+  function renderNeonRoad(){
+    const {left, right} = roadEdges();
+    const roadW = right - left;
+
+    // 夜空グラデ
+    const sky = ctx.createLinearGradient(0,0,0,viewH);
+    sky.addColorStop(0, "#07061a");
+    sky.addColorStop(1, "#04050a");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0,0,viewW,viewH);
+
+    // 道の周辺（暗い建物影っぽい）
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.fillRect(0,0,left-14,viewH);
+    ctx.fillRect(right+14,0,viewW-(right+14),viewH);
+
+    // 路肩（ネオン反射帯）
+    const shoulder = ctx.createLinearGradient(left-14,0,left,0);
+    shoulder.addColorStop(0,"rgba(0,255,255,0.00)");
+    shoulder.addColorStop(1,"rgba(0,255,255,0.12)");
+    ctx.fillStyle = shoulder;
+    ctx.fillRect(left-14,0,14,viewH);
+
+    const shoulderR = ctx.createLinearGradient(right,0,right+14,0);
+    shoulderR.addColorStop(0,"rgba(255,0,255,0.12)");
+    shoulderR.addColorStop(1,"rgba(255,0,255,0.00)");
+    ctx.fillStyle = shoulderR;
+    ctx.fillRect(right,0,14,viewH);
+
+    // 道路面（微妙なグラデで濡れた感じ）
+    const road = ctx.createLinearGradient(0,0,0,viewH);
+    road.addColorStop(0,"#15151d");
+    road.addColorStop(1,"#0f0f16");
+    ctx.fillStyle = road;
+    ctx.fillRect(left,0,roadW,viewH);
+
+    // 外側のネオンライン
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(0,255,255,0.55)";
+    ctx.beginPath(); ctx.moveTo(left,0); ctx.lineTo(left,viewH); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,0,255,0.55)";
+    ctx.beginPath(); ctx.moveTo(right,0); ctx.lineTo(right,viewH); ctx.stroke();
+
+    // レーン点線（流れる）
+    const dashLen = 18, gapLen = 18;
+    ctx.lineWidth = 2;
+
+    for(let i=0;i<LANES-1;i++){
+      const x = (laneX(i) + laneX(i+1)) / 2;
+      // 左側はシアン寄り、右側はマゼンタ寄り
+      const t = i/(LANES-2);
+      const c = `rgba(${Math.floor(0 + 255*t)}, ${Math.floor(255 - 120*t)}, 255, 0.22)`;
+      ctx.strokeStyle = c;
+
+      for(let y = -90; y < viewH + 90; y += (dashLen + gapLen)){
+        const yy = y + game.scroll;
+        ctx.beginPath();
+        ctx.moveTo(x, yy);
+        ctx.lineTo(x, yy + dashLen);
+        ctx.stroke();
+      }
+    }
+
+    // 中央分離っぽい淡い帯
+    ctx.fillStyle = "rgba(255,255,255,0.04)";
+    const midBandW = 10;
+    ctx.fillRect(viewW/2 - midBandW/2, 0, midBandW, viewH);
+
+    // 街灯の光が流れる（上から落ちる楕円）
+    game.glowT = (game.glowT + 1) % 1000000;
+    const glowCount = 6;
+    for(let i=0;i<glowCount;i++){
+      const phase = (game.glowT*0.015 + i*1.6);
+      const y = (phase*120 + game.scroll*0.6) % (viewH + 240) - 120;
+      const gx = left + roadW*(0.20 + 0.60*(i%2));
+      const radX = 140, radY = 220;
+
+      const g = ctx.createRadialGradient(gx, y, 20, gx, y, radX);
+      g.addColorStop(0, "rgba(120,255,255,0.06)");
+      g.addColorStop(0.35, "rgba(255,120,255,0.04)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(gx-radX, y-radY, radX*2, radY*2);
+    }
+
+    // 路面の細い反射筋（スピード感）
+    ctx.fillStyle = "rgba(255,255,255,0.05)";
+    for(let i=0;i<18;i++){
+      const x = left + (i/18)*roadW;
+      const y = ((i*97) + game.scroll*2.2) % viewH;
+      ctx.fillRect(x, y, 2, 14);
+    }
+  }
+
+  function drawCar(img, cx, cy, w, h){
+    if(img && img.complete){
+      ctx.drawImage(img, cx - w/2, cy - h/2, w, h);
+    } else {
+      ctx.fillStyle="#4af";
+      ctx.fillRect(cx - w/4, cy - h/4, w/2, h/2);
+    }
   }
 
   function update(dt){
@@ -206,15 +329,16 @@
     const distInt = Math.floor(game.dist);
     scoreEl.textContent = distInt;
 
-    // スピード表示（それっぽいkm/hに変換）
-    // ※内部速度(px/s)→見た目km/hにスケール
-    const kmh = Math.floor(game.speed * 0.72);
+    // 速度表示（0〜300）
+    const kmh = speedToKmh(game.speed);
     speedEl.textContent = kmh;
-    // バー（0〜220km/h想定）
-    const pct = Math.max(0, Math.min(100, (kmh/220)*100));
-    spdBarEl.style.width = pct + "%";
+    spdBarEl.style.width = (kmh/300)*100 + "%";
 
-    game.speed += 12*dt;
+    // 加速（最高速付近は伸びが鈍る“それっぽさ”）
+    // speedが上がるほど加速が弱まる
+    const accel = 18 * (1 - Math.min(1, kmh/320));
+    game.speed += accel * dt;
+
     setEngine(game.speed);
 
     game.spawnT += dt;
@@ -247,79 +371,12 @@
       }
     }
 
-    game.obs = game.obs.filter(o=>o.y<viewH+220);
-    game.scroll = (game.scroll + game.speed*dt) % 80;
-  }
-
-  function drawCar(img, cx, cy, w, h){
-    if(img && img.complete){
-      ctx.drawImage(img, cx - w/2, cy - h/2, w, h);
-    } else {
-      ctx.fillStyle="#4af";
-      ctx.fillRect(cx - w/4, cy - h/4, w/2, h/2);
-    }
-  }
-
-  // ===== 道路感アップ描画 =====
-  function renderRoad(){
-    const {left, right} = roadEdges();
-    const roadW = right - left;
-
-    // 背景（周辺）
-    ctx.fillStyle = "#101010";
-    ctx.fillRect(0,0,viewW,viewH);
-
-    // 路肩（少し明るい）
-    ctx.fillStyle = "#2a2a2a";
-    ctx.fillRect(left-12, 0, 12, viewH);
-    ctx.fillRect(right, 0, 12, viewH);
-
-    // 道路面
-    ctx.fillStyle = "#1f1f1f";
-    ctx.fillRect(left, 0, roadW, viewH);
-
-    // 外側の白線（路肩の境界）
-    ctx.strokeStyle = "rgba(255,255,255,0.45)";
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(left,0);  ctx.lineTo(left,viewH);  ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(right,0); ctx.lineTo(right,viewH); ctx.stroke();
-
-    // レーン線（点線）
-    ctx.strokeStyle = "rgba(255,255,255,0.18)";
-    ctx.lineWidth = 2;
-
-    // laneXは画面全体基準なので、道路内の見た目もズレないようそのまま使う
-    // 5レーンなので境界は4本分
-    const dashLen = 18;
-    const gapLen  = 18;
-    for(let i=0;i<LANES-1;i++){
-      const x = (laneX(i) + laneX(i+1)) / 2; // レーン境界線の位置
-      for(let y = -80; y < viewH + 80; y += (dashLen + gapLen)){
-        const yy = y + game.scroll;
-        ctx.beginPath();
-        ctx.moveTo(x, yy);
-        ctx.lineTo(x, yy + dashLen);
-        ctx.stroke();
-      }
-    }
-
-    // 中央ライン（うっすら強調、道路っぽさ）
-    const mid = (laneX(1) + laneX(2)) / 2 + (laneX(2) - laneX(1))/2; // だいたい中央
-    ctx.strokeStyle = "rgba(255,255,255,0.10)";
-    ctx.lineWidth = 6;
-    ctx.beginPath(); ctx.moveTo(mid,0); ctx.lineTo(mid,viewH); ctx.stroke();
-
-    // 路面の“流れるテクスチャ”点（疾走感）
-    ctx.fillStyle = "rgba(255,255,255,0.05)";
-    for(let i=0;i<14;i++){
-      const x = left + (i/14)*roadW;
-      const y = ((i*97) + game.scroll*2.2) % viewH;
-      ctx.fillRect(x, y, 2, 10);
-    }
+    game.obs = game.obs.filter(o=>o.y<viewH+260);
+    game.scroll = (game.scroll + game.speed*dt) % 90;
   }
 
   function render(){
-    renderRoad();
+    renderNeonRoad();
 
     // player
     drawCar(playerCar, laneX(game.lane), viewH-120, 72, 120);
@@ -331,7 +388,7 @@
     }
 
     if(game.over){
-      ctx.fillStyle="rgba(0,0,0,0.55)";
+      ctx.fillStyle="rgba(0,0,0,0.62)";
       ctx.fillRect(0,0,viewW,viewH);
       ctx.fillStyle="#fff";
       ctx.textAlign="center";
@@ -352,6 +409,7 @@
   }
   requestAnimationFrame(loop);
 
+  // 操作：タップした位置のレーンへ
   canvas.addEventListener("pointerdown",(e)=>{
     startAudioOnce();
     if(game.over) return;
