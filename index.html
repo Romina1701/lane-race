@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5 Lane Car Race</title>
+
+<style>
+body{
+  margin:0;
+  background:#111;
+  overflow:hidden;
+  font-family:sans-serif;
+}
+
+canvas{
+  display:block;
+  margin:auto;
+  background:#222;
+  touch-action:none;
+}
+
+.ui{
+  position:fixed;
+  top:10px;
+  left:10px;
+  color:white;
+  background:rgba(0,0,0,0.4);
+  padding:8px 12px;
+  border-radius:10px;
+  font-size:16px;
+}
+
+.btn{
+  position:fixed;
+  bottom:20px;
+  left:50%;
+  transform:translateX(-50%);
+  padding:12px 18px;
+  font-size:18px;
+  border:none;
+  border-radius:12px;
+  display:none;
+}
+</style>
+</head>
+<body>
+
+<div class="ui">距離: <span id="score">0</span>m</div>
+<button class="btn" id="restart">もう一回</button>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const scoreEl = document.getElementById("score");
+const restartBtn = document.getElementById("restart");
+
+function resize(){
+  const w = Math.min(window.innerWidth, 500);
+  const h = window.innerHeight;
+
+  canvas.width = w * devicePixelRatio;
+  canvas.height = h * devicePixelRatio;
+
+  canvas.style.width = w+"px";
+  canvas.style.height = h+"px";
+
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+}
+window.addEventListener("resize", resize);
+resize();
+
+const LANES = 5;
+
+function laneX(i){
+  const w = canvas.clientWidth;
+  return (w/(LANES+1))*(i+1);
+}
+
+let game;
+
+function reset(){
+  game = {
+    speed: 280,
+    dist:0,
+    playerLane:2,
+    obstacles:[],
+    spawnTimer:0,
+    spawnRate:0.6,
+    over:false
+  };
+  restartBtn.style.display="none";
+}
+reset();
+
+function spawn(){
+  const lane = Math.floor(Math.random()*LANES);
+  game.obstacles.push({
+    lane:lane,
+    y:-80
+  });
+}
+
+function update(dt){
+  if(game.over) return;
+
+  game.dist += game.speed*dt*0.02;
+  scoreEl.textContent = Math.floor(game.dist);
+
+  game.speed += 12*dt;
+
+  game.spawnTimer += dt;
+  if(game.spawnTimer > game.spawnRate){
+    game.spawnTimer=0;
+    spawn();
+    game.spawnRate = Math.max(0.25, game.spawnRate-0.002);
+  }
+
+  for(let o of game.obstacles){
+    o.y += game.speed*dt;
+
+    if(Math.abs(laneX(o.lane)-laneX(game.playerLane)) < 30 &&
+       Math.abs(o.y-(canvas.clientHeight-120)) < 40){
+        game.over=true;
+        restartBtn.style.display="block";
+    }
+  }
+
+  game.obstacles = game.obstacles.filter(o=>o.y<canvas.clientHeight+60);
+}
+
+function drawRoad(){
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+
+  ctx.fillStyle="#222";
+  ctx.fillRect(0,0,w,h);
+
+  ctx.strokeStyle="#555";
+  ctx.lineWidth=2;
+
+  for(let i=0;i<LANES;i++){
+    const x = laneX(i);
+    ctx.beginPath();
+    ctx.moveTo(x,0);
+    ctx.lineTo(x,h);
+    ctx.stroke();
+  }
+}
+
+function drawPlayer(){
+  const x = laneX(game.playerLane);
+  const y = canvas.clientHeight-120;
+
+  ctx.fillStyle="#4af";
+  ctx.fillRect(x-18,y-30,36,60);
+}
+
+function drawObstacles(){
+  ctx.fillStyle="#f55";
+  for(let o of game.obstacles){
+    const x = laneX(o.lane);
+    ctx.fillRect(x-18,o.y-30,36,60);
+  }
+}
+
+function drawGameOver(){
+  if(!game.over) return;
+
+  const w=canvas.clientWidth;
+  const h=canvas.clientHeight;
+
+  ctx.fillStyle="rgba(0,0,0,0.6)";
+  ctx.fillRect(0,0,w,h);
+
+  ctx.fillStyle="white";
+  ctx.textAlign="center";
+  ctx.font="28px sans-serif";
+  ctx.fillText("GAME OVER",w/2,h/2);
+}
+
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(0.033,(now-last)/1000);
+  last=now;
+
+  update(dt);
+
+  drawRoad();
+  drawPlayer();
+  drawObstacles();
+  drawGameOver();
+
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+canvas.addEventListener("pointerdown",e=>{
+  if(game.over) return;
+
+  const x=e.clientX;
+  const w=canvas.clientWidth;
+
+  const lane=Math.floor((x/w)*LANES);
+  game.playerLane=Math.max(0,Math.min(LANES-1,lane));
+});
+
+restartBtn.onclick=reset;
+</script>
+</body>
+</html>
