@@ -5,25 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>5 Lane Car Race</title>
 <style>
-  html, body { margin:0; padding:0; height:100%; background:#111; overflow:hidden; font-family:system-ui, -apple-system, sans-serif; }
-  canvas { display:block; margin:0 auto; background:#222; touch-action:none; }
-  .ui{
-    position:fixed; top:10px; left:10px; color:#fff;
-    background:rgba(0,0,0,.4); padding:8px 12px; border-radius:10px; font-size:16px;
-    display:flex; gap:10px; align-items:center;
-  }
-  .pill{ padding:4px 8px; border-radius:999px; background:rgba(255,255,255,.12); font-size:13px; }
-  .btn{
-    position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
-    padding:12px 18px; font-size:18px; border:none; border-radius:12px; display:none;
-  }
+  html,body{margin:0;height:100%;background:#111;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;}
+  canvas{display:block;margin:0 auto;background:#222;touch-action:none;}
+  .ui{position:fixed;top:10px;left:10px;color:#fff;background:rgba(0,0,0,.4);padding:8px 12px;border-radius:10px;font-size:16px;}
+  .btn{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:12px 18px;font-size:18px;border:none;border-radius:12px;display:none;}
 </style>
 </head>
 <body>
-  <div class="ui">
-    <div>距離: <span id="score">0</span>m</div>
-    <div class="pill">🎵 音: <span id="audioState">OFF</span></div>
-  </div>
+  <div class="ui">距離: <span id="score">0</span>m</div>
   <button class="btn" id="restart">もう一回</button>
   <canvas id="game"></canvas>
 
@@ -32,12 +21,18 @@
   const canvas = document.getElementById("game");
   const ctx = canvas.getContext("2d");
   const scoreEl = document.getElementById("score");
-  const audioStateEl = document.getElementById("audioState");
   const restartBtn = document.getElementById("restart");
+
+  const LANES = 5;
+  let viewW = 0, viewH = 0;
 
   function resize(){
     const w = Math.min(window.innerWidth, 520);
     const h = window.innerHeight;
+
+    viewW = w;
+    viewH = h;
+
     canvas.width  = Math.floor(w * devicePixelRatio);
     canvas.height = Math.floor(h * devicePixelRatio);
     canvas.style.width  = w + "px";
@@ -47,315 +42,173 @@
   window.addEventListener("resize", resize);
   resize();
 
-  // ====== 内蔵“画像” (SVG) ======
-  // 外部ファイル不要。色や形は後でいくらでも改造できるよ。
+  // --- SVG車（内蔵） ---
   function svgToImg(svg){
     const img = new Image();
     img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     return img;
   }
-
   const playerCar = svgToImg(`
-  <svg xmlns="http://www.w3.org/2000/svg" width="72" height="120" viewBox="0 0 72 120">
-    <defs>
-      <linearGradient id="g" x1="0" x2="0" y1="0" y2="1">
-        <stop offset="0" stop-color="#7cf"/>
-        <stop offset="1" stop-color="#2680ff"/>
-      </linearGradient>
-    </defs>
-    <rect x="16" y="10" width="40" height="100" rx="14" fill="url(#g)" />
-    <rect x="22" y="22" width="28" height="22" rx="8" fill="rgba(255,255,255,.35)"/>
-    <rect x="22" y="52" width="28" height="40" rx="10" fill="rgba(0,0,0,.18)"/>
-    <circle cx="18" cy="30" r="7" fill="#111"/><circle cx="54" cy="30" r="7" fill="#111"/>
-    <circle cx="18" cy="88" r="7" fill="#111"/><circle cx="54" cy="88" r="7" fill="#111"/>
-    <path d="M36 8 L30 20 L42 20 Z" fill="#fff" opacity=".8"/>
-  </svg>`);
-
+    <svg xmlns="http://www.w3.org/2000/svg" width="72" height="120" viewBox="0 0 72 120">
+      <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stop-color="#7cf"/><stop offset="1" stop-color="#2680ff"/>
+      </linearGradient></defs>
+      <rect x="16" y="10" width="40" height="100" rx="14" fill="url(#g)"/>
+      <rect x="22" y="22" width="28" height="22" rx="8" fill="rgba(255,255,255,.35)"/>
+      <rect x="22" y="52" width="28" height="40" rx="10" fill="rgba(0,0,0,.18)"/>
+      <circle cx="18" cy="30" r="7" fill="#111"/><circle cx="54" cy="30" r="7" fill="#111"/>
+      <circle cx="18" cy="88" r="7" fill="#111"/><circle cx="54" cy="88" r="7" fill="#111"/>
+    </svg>`);
   const enemyCar = svgToImg(`
-  <svg xmlns="http://www.w3.org/2000/svg" width="72" height="120" viewBox="0 0 72 120">
-    <defs>
-      <linearGradient id="r" x1="0" x2="0" y1="0" y2="1">
-        <stop offset="0" stop-color="#ff7a7a"/>
-        <stop offset="1" stop-color="#ff2f2f"/>
-      </linearGradient>
-    </defs>
-    <rect x="16" y="10" width="40" height="100" rx="14" fill="url(#r)" />
-    <rect x="22" y="22" width="28" height="22" rx="8" fill="rgba(255,255,255,.28)"/>
-    <rect x="22" y="52" width="28" height="40" rx="10" fill="rgba(0,0,0,.20)"/>
-    <circle cx="18" cy="30" r="7" fill="#111"/><circle cx="54" cy="30" r="7" fill="#111"/>
-    <circle cx="18" cy="88" r="7" fill="#111"/><circle cx="54" cy="88" r="7" fill="#111"/>
-  </svg>`);
+    <svg xmlns="http://www.w3.org/2000/svg" width="72" height="120" viewBox="0 0 72 120">
+      <defs><linearGradient id="r" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stop-color="#ff7a7a"/><stop offset="1" stop-color="#ff2f2f"/>
+      </linearGradient></defs>
+      <rect x="16" y="10" width="40" height="100" rx="14" fill="url(#r)"/>
+      <rect x="22" y="22" width="28" height="22" rx="8" fill="rgba(255,255,255,.28)"/>
+      <rect x="22" y="52" width="28" height="40" rx="10" fill="rgba(0,0,0,.20)"/>
+      <circle cx="18" cy="30" r="7" fill="#111"/><circle cx="54" cy="30" r="7" fill="#111"/>
+      <circle cx="18" cy="88" r="7" fill="#111"/><circle cx="54" cy="88" r="7" fill="#111"/>
+    </svg>`);
 
-  // ====== WebAudio (BGM/SE) ======
-  // iPhoneは「ユーザー操作後」にしか音を鳴らせないので、最初のタップで開始する。
-  let audio = {
-    ctx: null,
-    master: null,
-    engineOsc: null,
-    engineGain: null,
-    musicOscA: null,
-    musicOscB: null,
-    musicGain: null,
-    started: false
-  };
-
+  // --- WebAudio（軽い版） ---
+  let audioCtx=null, master=null, engine=null, engineGain=null, started=false;
   function startAudioOnce(){
-    if(audio.started) return;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if(!AudioCtx) return;
+    if(started) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return;
+    audioCtx = new AC();
+    master = audioCtx.createGain();
+    master.gain.value = 0.18;
+    master.connect(audioCtx.destination);
 
-    const ctxA = new AudioCtx();
-    audio.ctx = ctxA;
-
-    const master = ctxA.createGain();
-    master.gain.value = 0.22;
-    master.connect(ctxA.destination);
-    audio.master = master;
-
-    // エンジン音（低音の三角波）
-    const eOsc = ctxA.createOscillator();
-    eOsc.type = "triangle";
-    eOsc.frequency.value = 90;
-
-    const eGain = ctxA.createGain();
-    eGain.gain.value = 0.0;
-    eOsc.connect(eGain).connect(master);
-    eOsc.start();
-
-    audio.engineOsc = eOsc;
-    audio.engineGain = eGain;
-
-    // BGM（ふわっと2音でループ感）
-    const mGain = ctxA.createGain();
-    mGain.gain.value = 0.0;
-    mGain.connect(master);
-    audio.musicGain = mGain;
-
-    const mA = ctxA.createOscillator();
-    mA.type = "sine";
-    mA.frequency.value = 220;
-
-    const mB = ctxA.createOscillator();
-    mB.type = "sine";
-    mB.frequency.value = 330;
-
-    mA.connect(mGain);
-    mB.connect(mGain);
-    mA.start(); mB.start();
-
-    audio.musicOscA = mA;
-    audio.musicOscB = mB;
-
-    // BGMフェードイン
-    mGain.gain.setTargetAtTime(0.10, ctxA.currentTime, 0.25);
-    // エンジンもON
-    eGain.gain.setTargetAtTime(0.08, ctxA.currentTime, 0.25);
-
-    audio.started = true;
-    audioStateEl.textContent = "ON";
+    engine = audioCtx.createOscillator();
+    engine.type = "triangle";
+    engine.frequency.value = 90;
+    engineGain = audioCtx.createGain();
+    engineGain.gain.value = 0.0;
+    engine.connect(engineGain).connect(master);
+    engine.start();
+    engineGain.gain.setTargetAtTime(0.08, audioCtx.currentTime, 0.25);
+    started = true;
+  }
+  function setEngine(speed){
+    if(!started) return;
+    const t = audioCtx.currentTime;
+    const f = 90 + (speed-260)*0.22;
+    engine.frequency.setTargetAtTime(Math.max(80, Math.min(260, f)), t, 0.05);
+  }
+  function blip(freq=600){
+    if(!started) return;
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type="square"; o.frequency.setValueAtTime(freq,t);
+    g.gain.setValueAtTime(0.08,t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.06);
+    o.connect(g).connect(master);
+    o.start(t); o.stop(t+0.06);
   }
 
-  function blip(freq=520, dur=0.08, type="square", gain=0.10){
-    if(!audio.started || !audio.ctx) return;
-    const t = audio.ctx.currentTime;
-    const o = audio.ctx.createOscillator();
-    const g = audio.ctx.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(gain, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(audio.master);
-    o.start(t);
-    o.stop(t + dur);
-  }
-
-  function crash(){
-    if(!audio.started || !audio.ctx) return;
-    // ノイズっぽい衝突音（短い下降音）
-    blip(180, 0.14, "sawtooth", 0.14);
-    setTimeout(()=>blip(110, 0.12, "triangle", 0.12), 60);
-  }
-
-  function setEngineBySpeed(speed){
-    if(!audio.started) return;
-    const t = audio.ctx.currentTime;
-    const base = 90;
-    const f = base + (speed - 260) * 0.22; // スピードに応じてエンジン回転UP
-    audio.engineOsc.frequency.setTargetAtTime(Math.max(80, Math.min(260, f)), t, 0.05);
-  }
-
-  // ====== ゲーム本体 ======
-  const LANES = 5;
-  function laneX(i){
-    const w = canvas.clientWidth;
-    return (w/(LANES+1))*(i+1);
-  }
+  function laneX(i){ return (viewW/(LANES+1))*(i+1); }
 
   let game;
-
   function reset(){
-    game = {
-      speed: 280,
-      dist: 0,
-      playerLane: 2,
-      obstacles: [],
-      spawnTimer: 0,
-      spawnRate: 0.62,
-      over: false,
-      roadScroll: 0
-    };
+    game = { speed:280, dist:0, lane:2, obs:[], spawnT:0, spawnR:0.62, over:false, scroll:0 };
     restartBtn.style.display="none";
-    // BGM/エンジン再開（音は継続）
-    if(audio.started && audio.ctx){
-      audio.musicGain.gain.setTargetAtTime(0.10, audio.ctx.currentTime, 0.18);
-      audio.engineGain.gain.setTargetAtTime(0.08, audio.ctx.currentTime, 0.18);
-    }
+    if(started) engineGain.gain.setTargetAtTime(0.08, audioCtx.currentTime, 0.15);
   }
+  reset();
 
   function spawn(){
-    const lane = Math.floor(Math.random()*LANES);
-    game.obstacles.push({ lane, y: -90 });
+    game.obs.push({ lane: Math.floor(Math.random()*LANES), y:-90 });
   }
 
   function update(dt){
     if(game.over) return;
-
     game.dist += game.speed*dt*0.02;
     scoreEl.textContent = Math.floor(game.dist);
-
     game.speed += 12*dt;
-    setEngineBySpeed(game.speed);
+    setEngine(game.speed);
 
-    game.spawnTimer += dt;
-    if(game.spawnTimer > game.spawnRate){
-      game.spawnTimer = 0;
-      spawn();
-      game.spawnRate = Math.max(0.25, game.spawnRate - 0.002);
+    game.spawnT += dt;
+    if(game.spawnT > game.spawnR){
+      game.spawnT=0; spawn();
+      game.spawnR = Math.max(0.25, game.spawnR-0.002);
     }
 
-    for(const o of game.obstacles){
+    const px = laneX(game.lane);
+    const py = viewH - 120;
+
+    for(const o of game.obs){
       o.y += game.speed*dt;
-
-      const px = laneX(game.playerLane);
-      const py = canvas.clientHeight - 120;
-      const ox = laneX(o.lane);
-      const oy = o.y;
-
-      // ざっくり当たり判定（車の中心同士）
-      if(Math.abs(ox - px) < 26 && Math.abs(oy - py) < 42){
+      const ox = laneX(o.lane), oy = o.y;
+      if(Math.abs(ox-px)<26 && Math.abs(oy-py)<42){
         game.over = true;
-        restartBtn.style.display = "block";
-        crash();
-
-        // BGM/エンジンをフェードアウト
-        if(audio.started && audio.ctx){
-          audio.musicGain.gain.setTargetAtTime(0.0001, audio.ctx.currentTime, 0.18);
-          audio.engineGain.gain.setTargetAtTime(0.0001, audio.ctx.currentTime, 0.12);
-        }
+        restartBtn.style.display="block";
+        if(started) engineGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.12);
       }
     }
-
-    game.obstacles = game.obstacles.filter(o => o.y < canvas.clientHeight + 120);
-    game.roadScroll = (game.roadScroll + game.speed*dt) % 60;
+    game.obs = game.obs.filter(o=>o.y<viewH+140);
+    game.scroll = (game.scroll + game.speed*dt) % 60;
   }
 
-  function drawRoad(){
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-
-    // アスファルト
-    ctx.fillStyle = "#1f1f1f";
-    ctx.fillRect(0,0,w,h);
-
-    // レーン線
-    ctx.strokeStyle = "rgba(255,255,255,0.18)";
-    ctx.lineWidth = 2;
-    for(let i=0;i<LANES;i++){
-      const x = laneX(i);
-      ctx.beginPath();
-      ctx.moveTo(x,0);
-      ctx.lineTo(x,h);
-      ctx.stroke();
-    }
-
-    // 中央の流れる白線（スピード感）
-    ctx.strokeStyle = "rgba(255,255,255,0.35)";
-    ctx.lineWidth = 3;
-    const cx = w/2;
-    for(let y = -60; y < h+60; y += 60){
-      const yy = y + game.roadScroll;
-      ctx.beginPath();
-      ctx.moveTo(cx, yy);
-      ctx.lineTo(cx, yy+28);
-      ctx.stroke();
-    }
-  }
-
-  function drawCar(img, x, y, scale=1){
-    const w = 36*scale;
-    const h = 60*scale;
-    // 画像がまだ読み込み中でも描けるようにフォールバック
-    if(img && img.complete){
-      ctx.drawImage(img, x - w, y - h, w*2, h*2);
-    } else {
-      ctx.fillStyle = "#4af";
-      ctx.fillRect(x-18,y-30,36,60);
-    }
+  function drawCar(img,x,y){
+    if(img && img.complete) ctx.drawImage(img, x-36, y-60, 72, 120);
+    else { ctx.fillStyle="#4af"; ctx.fillRect(x-18,y-30,36,60); }
   }
 
   function render(){
-    drawRoad();
+    ctx.fillStyle="#1f1f1f"; ctx.fillRect(0,0,viewW,viewH);
 
-    const px = laneX(game.playerLane);
-    const py = canvas.clientHeight - 120;
-    drawCar(playerCar, px, py, 1.0);
-
-    for(const o of game.obstacles){
-      const ox = laneX(o.lane);
-      drawCar(enemyCar, ox, o.y, 1.0);
+    ctx.strokeStyle="rgba(255,255,255,0.18)"; ctx.lineWidth=2;
+    for(let i=0;i<LANES;i++){
+      const x=laneX(i);
+      ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,viewH); ctx.stroke();
     }
 
+    ctx.strokeStyle="rgba(255,255,255,0.35)"; ctx.lineWidth=3;
+    const cx=viewW/2;
+    for(let y=-60;y<viewH+60;y+=60){
+      const yy=y+game.scroll;
+      ctx.beginPath(); ctx.moveTo(cx,yy); ctx.lineTo(cx,yy+28); ctx.stroke();
+    }
+
+    drawCar(playerCar, laneX(game.lane), viewH-120);
+    for(const o of game.obs) drawCar(enemyCar, laneX(o.lane), o.y);
+
     if(game.over){
-      const w = canvas.clientWidth, h = canvas.clientHeight;
-      ctx.fillStyle="rgba(0,0,0,0.55)";
-      ctx.fillRect(0,0,w,h);
-      ctx.fillStyle="#fff";
-      ctx.textAlign="center";
-      ctx.font="700 30px system-ui, -apple-system, sans-serif";
-      ctx.fillText("GAME OVER", w/2, h/2 - 8);
-      ctx.font="16px system-ui, -apple-system, sans-serif";
-      ctx.fillText("下のボタンで再開", w/2, h/2 + 22);
+      ctx.fillStyle="rgba(0,0,0,0.55)"; ctx.fillRect(0,0,viewW,viewH);
+      ctx.fillStyle="#fff"; ctx.textAlign="center";
+      ctx.font="700 30px system-ui,-apple-system,sans-serif";
+      ctx.fillText("GAME OVER", viewW/2, viewH/2);
     }
   }
 
-  let last = performance.now();
+  let last=performance.now();
   function loop(now){
-    const dt = Math.min(0.033, (now-last)/1000);
-    last = now;
+    const dt=Math.min(0.033,(now-last)/1000);
+    last=now;
     update(dt);
     render();
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
 
-  // 入力：タップした位置のレーンへ
-  canvas.addEventListener("pointerdown", (e) => {
-    startAudioOnce(); // iPhone対策: 最初のタップで音を起動
+  canvas.addEventListener("pointerdown",(e)=>{
+    startAudioOnce();
     if(game.over) return;
-
-    const w = canvas.clientWidth;
-    const lane = Math.floor((e.clientX / w) * LANES);
+    const lane = Math.floor((e.clientX/viewW)*LANES);
     const next = Math.max(0, Math.min(LANES-1, lane));
-    if(next !== game.playerLane) blip(620, 0.05, "square", 0.06); // レーン移動音
-    game.playerLane = next;
+    if(next !== game.lane) blip(620);
+    game.lane = next;
   });
 
-  restartBtn.addEventListener("click", () => {
+  restartBtn.addEventListener("click", ()=>{
     startAudioOnce();
-    blip(740, 0.06, "triangle", 0.08);
+    blip(740);
     reset();
   });
-
 })();
 </script>
 </body>
