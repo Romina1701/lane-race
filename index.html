@@ -9,7 +9,7 @@
   canvas{display:block;margin:0 auto;background:#111;touch-action:none;}
   .ui{
     position:fixed;top:10px;left:10px;color:#fff;background:rgba(0,0,0,.45);
-    padding:10px 12px;border-radius:12px;font-size:16px;line-height:1.35;min-width:210px;
+    padding:10px 12px;border-radius:12px;font-size:16px;line-height:1.35;min-width:230px;
     backdrop-filter: blur(6px);
   }
   .row{display:flex;gap:10px;align-items:baseline;justify-content:space-between;}
@@ -28,7 +28,7 @@
     <div class="row"><div>距離</div><div><span id="score">0</span> m</div></div>
     <div class="row"><div>速度</div><div><span id="speed">0</span> km/h</div></div>
     <div class="barWrap"><div class="bar" id="spdBar"></div></div>
-    <div class="small">BEST: <span id="best">0</span> m</div>
+    <div class="small">BEST: <span id="best">0</span> m（<span id="bestName">---</span>）</div>
   </div>
   <button class="btn" id="restart">もう一回</button>
   <canvas id="game"></canvas>
@@ -42,6 +42,7 @@
   const speedEl = document.getElementById("speed");
   const spdBarEl = document.getElementById("spdBar");
   const bestEl  = document.getElementById("best");
+  const bestNameEl = document.getElementById("bestName");
   const restartBtn = document.getElementById("restart");
 
   const LANES = 5;
@@ -49,15 +50,27 @@
 
   let viewW = 0, viewH = 0;
 
-  // ===== BEST保存 =====
-  const BEST_KEY = "laneRaceBestNeon_RP8_V1";
-  function loadBest(){
-    const v = Number(localStorage.getItem(BEST_KEY) || 0);
-    return Number.isFinite(v) ? v : 0;
+  // ===== BEST保存（スコア + 名前）=====
+  const BEST_KEY = "laneRaceBestNeon_RP8_V3_SIREN";
+  function loadBestObj(){
+    try{
+      const raw = localStorage.getItem(BEST_KEY);
+      if(!raw) return { best:0, name:"---" };
+      const obj = JSON.parse(raw);
+      return {
+        best: Number(obj.best)||0,
+        name: (obj.name && String(obj.name).slice(0,12)) || "---"
+      };
+    }catch{
+      return { best:0, name:"---" };
+    }
   }
-  function saveBest(v){ localStorage.setItem(BEST_KEY, String(v)); }
-  let best = loadBest();
-  bestEl.textContent = best;
+  function saveBestObj(best, name){
+    localStorage.setItem(BEST_KEY, JSON.stringify({ best, name }));
+  }
+  let bestObj = loadBestObj();
+  bestEl.textContent = bestObj.best;
+  bestNameEl.textContent = bestObj.name;
 
   function resize(){
     const w = Math.min(window.innerWidth, 520);
@@ -73,78 +86,45 @@
   window.addEventListener("resize", resize);
   resize();
 
-  // ===== SVG画像（内蔵）=====
+  // ===== SVG画像 =====
   function svgToImg(svg){
     const img = new Image();
     img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     return img;
   }
 
-  // ===== 自車：現行ステップワゴン(RP8) 上から風（白） =====
-  // ※「箱感」「フロントの横基調」「スライドドア溝」「ルーフ」っぽい記号を入れてRP8寄せ
+  // 自車：ステップワゴン(RP8)風 上から（白）
   const playerCar = svgToImg(`
     <svg xmlns="http://www.w3.org/2000/svg" width="92" height="156" viewBox="0 0 92 156">
       <defs>
         <linearGradient id="body" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stop-color="#ffffff"/>
-          <stop offset="1" stop-color="#dde3ee"/>
+          <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dde3ee"/>
         </linearGradient>
         <linearGradient id="glass" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stop-color="#2b3446" stop-opacity="0.95"/>
-          <stop offset="1" stop-color="#0d1220" stop-opacity="0.95"/>
+          <stop offset="0" stop-color="#2b3446"/><stop offset="1" stop-color="#0d1220"/>
         </linearGradient>
-        <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="0.9" result="b"/>
-          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-        </filter>
       </defs>
-
-      <!-- shadow -->
-      <ellipse cx="46" cy="84" rx="28" ry="56" fill="rgba(0,0,0,0.24)" filter="url(#soft)"/>
-
-      <!-- body box -->
+      <ellipse cx="46" cy="84" rx="28" ry="56" fill="rgba(0,0,0,0.24)"/>
       <rect x="20" y="10" width="52" height="136" rx="10" fill="url(#body)" stroke="rgba(0,0,0,0.18)" stroke-width="1"/>
-
-      <!-- front fascia / grille (RP8-ish horizontal) -->
       <rect x="24" y="12" width="44" height="14" rx="6" fill="rgba(0,0,0,0.10)"/>
       <path d="M26 17 H66" stroke="rgba(0,0,0,0.18)" stroke-width="2"/>
       <path d="M26 21 H66" stroke="rgba(0,0,0,0.14)" stroke-width="2"/>
-
-      <!-- headlights -->
       <rect x="22" y="12" width="10" height="10" rx="3" fill="rgba(190,255,255,0.55)"/>
       <rect x="60" y="12" width="10" height="10" rx="3" fill="rgba(190,255,255,0.55)"/>
-
-      <!-- windshield -->
       <rect x="28" y="30" width="36" height="24" rx="7" fill="url(#glass)"/>
-
-      <!-- cabin -->
       <rect x="26" y="56" width="40" height="62" rx="10" fill="url(#glass)"/>
-
-      <!-- sliding door grooves (both sides, RP8-ish) -->
       <path d="M24 72 H68" stroke="rgba(0,0,0,0.10)" stroke-width="2"/>
       <path d="M24 98 H68" stroke="rgba(0,0,0,0.10)" stroke-width="2"/>
       <path d="M30 56 V118" stroke="rgba(255,255,255,0.10)" stroke-width="2"/>
       <path d="M62 56 V118" stroke="rgba(255,255,255,0.08)" stroke-width="2"/>
-
-      <!-- roof -->
-      <rect x="28" y="58" width="36" height="58" rx="9" fill="rgba(255,255,255,0.06)"/>
-      <path d="M30 62 H62" stroke="rgba(0,0,0,0.08)" stroke-width="2"/>
-
-      <!-- rear window -->
       <rect x="28" y="122" width="36" height="16" rx="6" fill="url(#glass)" opacity="0.88"/>
-
-      <!-- taillights -->
       <rect x="22" y="134" width="10" height="10" rx="3" fill="rgba(255,90,130,0.55)"/>
       <rect x="60" y="134" width="10" height="10" rx="3" fill="rgba(255,90,130,0.55)"/>
-
-      <!-- wheels -->
       <circle cx="18" cy="44" r="7" fill="#0a0a0a"/><circle cx="74" cy="44" r="7" fill="#0a0a0a"/>
       <circle cx="18" cy="120" r="7" fill="#0a0a0a"/><circle cx="74" cy="120" r="7" fill="#0a0a0a"/>
     </svg>`);
 
-  // ===== 敵：ライバルミニバン3種 + たまにパトカー =====
-
-  // 敵1：アルファード 黒（押し出し強め）
+  // 敵：アルファード黒
   const enemyAlphardBlack = svgToImg(`
     <svg xmlns="http://www.w3.org/2000/svg" width="96" height="160" viewBox="0 0 96 160">
       <defs>
@@ -157,24 +137,21 @@
       </defs>
       <ellipse cx="48" cy="86" rx="29" ry="58" fill="rgba(0,0,0,0.26)"/>
       <rect x="22" y="10" width="52" height="140" rx="12" fill="url(#blk)" stroke="rgba(255,255,255,0.10)" stroke-width="1"/>
-      <!-- big grille vibe -->
       <rect x="26" y="12" width="44" height="18" rx="8" fill="rgba(255,255,255,0.06)"/>
       <path d="M28 17 H68" stroke="rgba(255,255,255,0.18)" stroke-width="2"/>
       <path d="M28 22 H68" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
       <rect x="28" y="34" width="40" height="26" rx="7" fill="url(#glass)"/>
       <rect x="26" y="62" width="44" height="60" rx="10" fill="url(#glass)" opacity="0.95"/>
       <rect x="28" y="126" width="40" height="14" rx="6" fill="url(#glass)" opacity="0.88"/>
-      <!-- lights -->
       <rect x="24" y="12" width="10" height="10" rx="3" fill="rgba(180,255,255,0.45)"/>
       <rect x="62" y="12" width="10" height="10" rx="3" fill="rgba(180,255,255,0.45)"/>
       <rect x="24" y="138" width="10" height="10" rx="3" fill="rgba(255,80,120,0.50)"/>
       <rect x="62" y="138" width="10" height="10" rx="3" fill="rgba(255,80,120,0.50)"/>
-      <!-- wheels -->
       <circle cx="20" cy="46" r="7" fill="#050505"/><circle cx="76" cy="46" r="7" fill="#050505"/>
       <circle cx="20" cy="124" r="7" fill="#050505"/><circle cx="76" cy="124" r="7" fill="#050505"/>
     </svg>`);
 
-  // 敵2：ヴォクシー 白（角ばり + クール）
+  // 敵：ヴォクシー白
   const enemyVoxyWhite = svgToImg(`
     <svg xmlns="http://www.w3.org/2000/svg" width="92" height="156" viewBox="0 0 92 156">
       <defs>
@@ -187,24 +164,20 @@
       </defs>
       <ellipse cx="46" cy="84" rx="28" ry="56" fill="rgba(0,0,0,0.22)"/>
       <rect x="20" y="10" width="52" height="136" rx="10" fill="url(#w)" stroke="rgba(0,0,0,0.16)" stroke-width="1"/>
-      <!-- sharp front -->
       <rect x="24" y="12" width="44" height="14" rx="4" fill="rgba(0,0,0,0.10)"/>
       <path d="M24 20 H68" stroke="rgba(0,0,0,0.18)" stroke-width="2"/>
-      <!-- glass -->
       <rect x="28" y="30" width="36" height="24" rx="6" fill="url(#glass)"/>
       <rect x="26" y="56" width="40" height="62" rx="9" fill="url(#glass)"/>
       <rect x="28" y="122" width="36" height="16" rx="6" fill="url(#glass)" opacity="0.9"/>
-      <!-- lights -->
       <rect x="22" y="12" width="10" height="10" rx="3" fill="rgba(180,255,255,0.50)"/>
       <rect x="60" y="12" width="10" height="10" rx="3" fill="rgba(180,255,255,0.50)"/>
       <rect x="22" y="134" width="10" height="10" rx="3" fill="rgba(255,90,130,0.48)"/>
       <rect x="60" y="134" width="10" height="10" rx="3" fill="rgba(255,90,130,0.48)"/>
-      <!-- wheels -->
       <circle cx="18" cy="44" r="7" fill="#0a0a0a"/><circle cx="74" cy="44" r="7" fill="#0a0a0a"/>
       <circle cx="18" cy="120" r="7" fill="#0a0a0a"/><circle cx="74" cy="120" r="7" fill="#0a0a0a"/>
     </svg>`);
 
-  // 敵3：セレナ 赤（丸み少し）
+  // 敵：セレナ赤
   const enemySerenaRed = svgToImg(`
     <svg xmlns="http://www.w3.org/2000/svg" width="92" height="156" viewBox="0 0 92 156">
       <defs>
@@ -217,24 +190,20 @@
       </defs>
       <ellipse cx="46" cy="84" rx="28" ry="56" fill="rgba(0,0,0,0.22)"/>
       <rect x="20" y="10" width="52" height="136" rx="12" fill="url(#r)" stroke="rgba(255,255,255,0.10)" stroke-width="1"/>
-      <!-- front -->
       <rect x="24" y="12" width="44" height="14" rx="7" fill="rgba(255,255,255,0.08)"/>
       <path d="M26 20 H66" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
-      <!-- glass -->
       <rect x="28" y="30" width="36" height="24" rx="7" fill="url(#glass)"/>
       <rect x="26" y="56" width="40" height="62" rx="10" fill="url(#glass)"/>
       <rect x="28" y="122" width="36" height="16" rx="6" fill="url(#glass)" opacity="0.9"/>
-      <!-- lights -->
       <rect x="22" y="12" width="10" height="10" rx="3" fill="rgba(180,255,255,0.45)"/>
       <rect x="60" y="12" width="10" height="10" rx="3" fill="rgba(180,255,255,0.45)"/>
       <rect x="22" y="134" width="10" height="10" rx="3" fill="rgba(255,90,130,0.55)"/>
       <rect x="60" y="134" width="10" height="10" rx="3" fill="rgba(255,90,130,0.55)"/>
-      <!-- wheels -->
       <circle cx="18" cy="44" r="7" fill="#0a0a0a"/><circle cx="74" cy="44" r="7" fill="#0a0a0a"/>
       <circle cx="18" cy="120" r="7" fill="#0a0a0a"/><circle cx="74" cy="120" r="7" fill="#0a0a0a"/>
     </svg>`);
 
-  // レア：パトカー（白黒 + 赤灯）
+  // パトカー
   const enemyPatrolCar = svgToImg(`
     <svg xmlns="http://www.w3.org/2000/svg" width="92" height="156" viewBox="0 0 92 156">
       <defs>
@@ -247,30 +216,23 @@
       </defs>
       <ellipse cx="46" cy="84" rx="28" ry="56" fill="rgba(0,0,0,0.24)"/>
       <rect x="20" y="10" width="52" height="136" rx="10" fill="url(#p)" stroke="rgba(0,0,0,0.16)" stroke-width="1"/>
-      <!-- black doors band -->
       <rect x="20" y="70" width="52" height="38" rx="8" fill="rgba(0,0,0,0.35)"/>
-      <!-- POLICE mark -->
       <path d="M28 92 H64" stroke="rgba(255,255,255,0.65)" stroke-width="3"/>
-      <!-- glass -->
       <rect x="28" y="30" width="36" height="24" rx="6" fill="url(#glass)"/>
       <rect x="26" y="56" width="40" height="62" rx="9" fill="url(#glass)"/>
       <rect x="28" y="122" width="36" height="16" rx="6" fill="url(#glass)" opacity="0.9"/>
-      <!-- rooftop lightbar -->
-      <rect x="34" y="26" width="24" height="6" rx="3" fill="rgba(255,255,255,0.25)"/>
-      <rect x="34" y="26" width="12" height="6" rx="3" fill="rgba(255,60,90,0.70)"/>
-      <rect x="46" y="26" width="12" height="6" rx="3" fill="rgba(80,170,255,0.55)"/>
-      <!-- lights -->
+      <rect x="34" y="26" width="24" height="6" rx="3" fill="rgba(255,255,255,0.18)"/>
       <rect x="22" y="12" width="10" height="10" rx="3" fill="rgba(180,255,255,0.50)"/>
       <rect x="60" y="12" width="10" height="10" rx="3" fill="rgba(180,255,255,0.50)"/>
       <rect x="22" y="134" width="10" height="10" rx="3" fill="rgba(255,90,130,0.50)"/>
       <rect x="60" y="134" width="10" height="10" rx="3" fill="rgba(255,90,130,0.50)"/>
-      <!-- wheels -->
       <circle cx="18" cy="44" r="7" fill="#0a0a0a"/><circle cx="74" cy="44" r="7" fill="#0a0a0a"/>
       <circle cx="18" cy="120" r="7" fill="#0a0a0a"/><circle cx="74" cy="120" r="7" fill="#0a0a0a"/>
     </svg>`);
 
-  // ===== 音（そのまま軽い版）=====
+  // ===== オーディオ =====
   let audioCtx=null, master=null, engine=null, engineGain=null, started=false;
+
   function startAudioOnce(){
     if(started) return;
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -280,6 +242,7 @@
     master.gain.value = 0.18;
     master.connect(audioCtx.destination);
 
+    // engine
     engine = audioCtx.createOscillator();
     engine.type = "triangle";
     engine.frequency.value = 95;
@@ -288,14 +251,17 @@
     engine.connect(engineGain).connect(master);
     engine.start();
     engineGain.gain.setTargetAtTime(0.08, audioCtx.currentTime, 0.25);
+
     started = true;
   }
+
   function setEngine(speed){
     if(!started) return;
     const t = audioCtx.currentTime;
     const f = 95 + (speed-260)*0.28;
     engine.frequency.setTargetAtTime(Math.max(85, Math.min(330, f)), t, 0.05);
   }
+
   function blip(freq=600, dur=0.06){
     if(!started) return;
     const t = audioCtx.currentTime;
@@ -307,21 +273,54 @@
     o.connect(g).connect(master);
     o.start(t); o.stop(t+dur);
   }
+
   function crash(){
     if(!started) return;
     blip(180, 0.12);
     setTimeout(()=>blip(110, 0.10), 60);
   }
 
-  // ===== 敵タイプ（バイク無し / ライバルミニバン + レアパトカー）=====
+  // ★パトカー出現時だけ「ウゥ〜」(短いサイレン)
+  function patrolWooo(){
+    if(!started) return;
+    const t0 = audioCtx.currentTime;
+
+    const osc = audioCtx.createOscillator();
+    osc.type = "sine";
+
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.0, t0);
+    gain.gain.linearRampToValueAtTime(0.10, t0 + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55);
+
+    // 周波数を上げ下げして「ウゥ〜」感
+    osc.frequency.setValueAtTime(520, t0);
+    osc.frequency.linearRampToValueAtTime(760, t0 + 0.18);
+    osc.frequency.linearRampToValueAtTime(560, t0 + 0.38);
+
+    // 少しビブラート
+    const lfo = audioCtx.createOscillator();
+    lfo.type = "sine";
+    lfo.frequency.setValueAtTime(7.5, t0);
+    const lfoGain = audioCtx.createGain();
+    lfoGain.gain.setValueAtTime(18, t0);
+    lfo.connect(lfoGain).connect(osc.frequency);
+
+    osc.connect(gain).connect(master);
+    lfo.start(t0);
+    osc.start(t0);
+
+    osc.stop(t0 + 0.55);
+    lfo.stop(t0 + 0.55);
+  }
+
+  // ===== 敵タイプ（バイク無し）=====
   const ENEMY_TYPES = [
     { name:"alphard_black", img: enemyAlphardBlack, w:96, h:160, hitX:30, hitY:56, weight: 40 },
     { name:"voxy_white",    img: enemyVoxyWhite,    w:92, h:156, hitX:30, hitY:54, weight: 35 },
     { name:"serena_red",    img: enemySerenaRed,    w:92, h:156, hitX:30, hitY:54, weight: 25 },
-    // たまにパトカー（レア）
     { name:"patrol",        img: enemyPatrolCar,    w:92, h:156, hitX:30, hitY:54, weight: 6  },
   ];
-
   function pickEnemyType(){
     const total = ENEMY_TYPES.reduce((s,t)=>s+t.weight,0);
     let r = Math.random()*total;
@@ -331,13 +330,11 @@
 
   function laneX(i){ return (viewW/(LANES+1))*(i+1); }
 
-  // ===== 速度表示（0〜500）=====
   function speedToKmh(pxPerSec){
     const kmh = Math.floor(pxPerSec * 0.65);
     return Math.max(0, Math.min(MAX_KMH, kmh));
   }
 
-  // ===== ネオン道路 =====
   function roadEdges(){
     const pad = Math.max(18, viewW * 0.09);
     return { left: pad, right: viewW - pad };
@@ -345,14 +342,23 @@
 
   let game;
   function reset(){
-    game = { speed:320, dist:0, lane:2, obs:[], spawnT:0, spawnR:0.60, over:false, scroll:0, glowT:0 };
+    game = {
+      speed:320, dist:0, lane:2,
+      obs:[], spawnT:0, spawnR:0.60,
+      over:false, scroll:0, glowT:0,
+      sirenT: 0
+    };
     restartBtn.style.display="none";
     if(started) engineGain.gain.setTargetAtTime(0.08, audioCtx.currentTime, 0.15);
   }
   reset();
 
   function spawn(){
-    game.obs.push({ lane: Math.floor(Math.random()*LANES), y: -210, type: pickEnemyType() });
+    const type = pickEnemyType();
+    // ★パトカーが出た瞬間だけ鳴らす
+    if(type.name === "patrol") patrolWooo();
+
+    game.obs.push({ lane: Math.floor(Math.random()*LANES), y: -210, type });
   }
 
   function renderNeonRoad(){
@@ -446,8 +452,39 @@
     }
   }
 
+  // パトカーだけサイレン点滅（描画）
+  function drawSirenIfPatrol(typeName, cx, cy, w, h){
+    if(typeName !== "patrol") return;
+
+    const t = game.sirenT;
+    const blink = (Math.sin(t*12) + 1) / 2;
+    const redA  = 0.15 + 0.65 * blink;
+    const blueA = 0.15 + 0.65 * (1 - blink);
+
+    const barW = w * 0.28;
+    const barH = h * 0.05;
+
+    const x = cx - barW/2;
+    const y = cy - h*0.34;
+
+    ctx.save();
+    ctx.fillStyle = `rgba(255,60,90,${redA})`;
+    ctx.fillRect(x, y, barW/2, barH);
+    ctx.fillStyle = `rgba(80,170,255,${blueA})`;
+    ctx.fillRect(x + barW/2, y, barW/2, barH);
+
+    ctx.globalAlpha = 0.25;
+    ctx.fillStyle = `rgba(255,60,90,${redA})`;
+    ctx.fillRect(x - 10, y - 10, barW/2 + 20, barH + 20);
+    ctx.fillStyle = `rgba(80,170,255,${blueA})`;
+    ctx.fillRect(x + barW/2 - 10, y - 10, barW/2 + 20, barH + 20);
+    ctx.restore();
+  }
+
   function update(dt){
     if(game.over) return;
+
+    game.sirenT += dt;
 
     game.dist += game.speed*dt*0.02;
     const distInt = Math.floor(game.dist);
@@ -485,10 +522,16 @@
         crash();
         if(started) engineGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.12);
 
-        if(distInt > best){
-          best = distInt;
-          bestEl.textContent = best;
-          saveBest(best);
+        if(distInt > bestObj.best){
+          const prev = bestObj.name && bestObj.name !== "---" ? bestObj.name : "";
+          const name = (prompt("新記録！名前を入力（12文字まで）", prev) || prev || "YOU")
+            .trim()
+            .slice(0, 12) || "YOU";
+
+          bestObj = { best: distInt, name };
+          bestEl.textContent = bestObj.best;
+          bestNameEl.textContent = bestObj.name;
+          saveBestObj(bestObj.best, bestObj.name);
         }
       }
     }
@@ -500,13 +543,15 @@
   function render(){
     renderNeonRoad();
 
-    // player
     drawCar(playerCar, laneX(game.lane), viewH-130, 92, 156);
 
-    // enemies
     for(const o of game.obs){
       const t = o.type;
-      drawCar(t.img, laneX(o.lane), o.y, t.w, t.h);
+      const cx = laneX(o.lane);
+      const cy = o.y;
+
+      drawCar(t.img, cx, cy, t.w, t.h);
+      drawSirenIfPatrol(t.name, cx, cy, t.w, t.h);
     }
 
     if(game.over){
@@ -517,7 +562,7 @@
       ctx.font="700 30px system-ui,-apple-system,sans-serif";
       ctx.fillText("GAME OVER", viewW/2, viewH/2);
       ctx.font="14px system-ui,-apple-system,sans-serif";
-      ctx.fillText("BESTは端末に保存されます", viewW/2, viewH/2 + 26);
+      ctx.fillText("BEST更新で名前を保存", viewW/2, viewH/2 + 26);
     }
   }
 
@@ -533,7 +578,7 @@
 
   // input
   canvas.addEventListener("pointerdown",(e)=>{
-    startAudioOnce();
+    startAudioOnce(); // iPhoneで音を出す“解錠”
     if(game.over) return;
 
     const lane = Math.floor((e.clientX/viewW)*LANES);
