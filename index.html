@@ -7,12 +7,19 @@
 <style>
   html,body{margin:0;height:100%;background:#111;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;}
   canvas{display:block;margin:0 auto;background:#222;touch-action:none;}
-  .ui{position:fixed;top:10px;left:10px;color:#fff;background:rgba(0,0,0,.4);padding:8px 12px;border-radius:10px;font-size:16px;}
+  .ui{
+    position:fixed;top:10px;left:10px;color:#fff;background:rgba(0,0,0,.4);
+    padding:8px 12px;border-radius:10px;font-size:16px;line-height:1.4;
+  }
+  .ui .small{opacity:.85;font-size:13px;margin-top:2px;}
   .btn{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:12px 18px;font-size:18px;border:none;border-radius:12px;display:none;}
 </style>
 </head>
 <body>
-  <div class="ui">距離: <span id="score">0</span>m</div>
+  <div class="ui">
+    距離: <span id="score">0</span>m
+    <div class="small">BEST: <span id="best">0</span>m</div>
+  </div>
   <button class="btn" id="restart">もう一回</button>
   <canvas id="game"></canvas>
 
@@ -21,17 +28,28 @@
   const canvas = document.getElementById("game");
   const ctx = canvas.getContext("2d");
   const scoreEl = document.getElementById("score");
+  const bestEl  = document.getElementById("best");
   const restartBtn = document.getElementById("restart");
 
   const LANES = 5;
   let viewW = 0, viewH = 0;
 
+  // ===== ランキング保存（端末に保存）=====
+  const BEST_KEY = "laneRaceBestV1";
+  function loadBest(){
+    const v = Number(localStorage.getItem(BEST_KEY) || 0);
+    return Number.isFinite(v) ? v : 0;
+  }
+  function saveBest(v){
+    localStorage.setItem(BEST_KEY, String(v));
+  }
+  let best = loadBest();
+  bestEl.textContent = best;
+
   function resize(){
     const w = Math.min(window.innerWidth, 520);
     const h = window.innerHeight;
-
-    viewW = w;
-    viewH = h;
+    viewW = w; viewH = h;
 
     canvas.width  = Math.floor(w * devicePixelRatio);
     canvas.height = Math.floor(h * devicePixelRatio);
@@ -42,12 +60,13 @@
   window.addEventListener("resize", resize);
   resize();
 
-  // --- SVG車（内蔵） ---
+  // ===== SVG画像（内蔵）=====
   function svgToImg(svg){
     const img = new Image();
     img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     return img;
   }
+
   const playerCar = svgToImg(`
     <svg xmlns="http://www.w3.org/2000/svg" width="72" height="120" viewBox="0 0 72 120">
       <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1">
@@ -59,6 +78,8 @@
       <circle cx="18" cy="30" r="7" fill="#111"/><circle cx="54" cy="30" r="7" fill="#111"/>
       <circle cx="18" cy="88" r="7" fill="#111"/><circle cx="54" cy="88" r="7" fill="#111"/>
     </svg>`);
+
+  // 敵：普通車
   const enemyCar = svgToImg(`
     <svg xmlns="http://www.w3.org/2000/svg" width="72" height="120" viewBox="0 0 72 120">
       <defs><linearGradient id="r" x1="0" x2="0" y1="0" y2="1">
@@ -71,7 +92,32 @@
       <circle cx="18" cy="88" r="7" fill="#111"/><circle cx="54" cy="88" r="7" fill="#111"/>
     </svg>`);
 
-  // --- WebAudio（軽い版） ---
+  // 敵：トラック（デカめ）
+  const enemyTruck = svgToImg(`
+    <svg xmlns="http://www.w3.org/2000/svg" width="86" height="150" viewBox="0 0 86 150">
+      <defs><linearGradient id="t" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stop-color="#ffd36a"/><stop offset="1" stop-color="#ff9a1f"/>
+      </linearGradient></defs>
+      <rect x="18" y="10" width="50" height="125" rx="12" fill="url(#t)"/>
+      <rect x="26" y="24" width="34" height="26" rx="8" fill="rgba(255,255,255,.25)"/>
+      <rect x="26" y="58" width="34" height="60" rx="10" fill="rgba(0,0,0,.18)"/>
+      <circle cx="20" cy="35" r="8" fill="#111"/><circle cx="66" cy="35" r="8" fill="#111"/>
+      <circle cx="20" cy="110" r="8" fill="#111"/><circle cx="66" cy="110" r="8" fill="#111"/>
+    </svg>`);
+
+  // 敵：バイク（細め）
+  const enemyBike = svgToImg(`
+    <svg xmlns="http://www.w3.org/2000/svg" width="52" height="120" viewBox="0 0 52 120">
+      <defs><linearGradient id="b" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stop-color="#b2ffb2"/><stop offset="1" stop-color="#24d26a"/>
+      </linearGradient></defs>
+      <rect x="18" y="12" width="16" height="92" rx="8" fill="url(#b)"/>
+      <rect x="16" y="26" width="20" height="18" rx="7" fill="rgba(255,255,255,.25)"/>
+      <circle cx="14" cy="30" r="6" fill="#111"/><circle cx="38" cy="30" r="6" fill="#111"/>
+      <circle cx="14" cy="92" r="6" fill="#111"/><circle cx="38" cy="92" r="6" fill="#111"/>
+    </svg>`);
+
+  // ===== WebAudio（軽い版）=====
   let audioCtx=null, master=null, engine=null, engineGain=null, started=false;
   function startAudioOnce(){
     if(started) return;
@@ -98,36 +144,72 @@
     const f = 90 + (speed-260)*0.22;
     engine.frequency.setTargetAtTime(Math.max(80, Math.min(260, f)), t, 0.05);
   }
-  function blip(freq=600){
+  function blip(freq=600, dur=0.06){
     if(!started) return;
     const t = audioCtx.currentTime;
     const o = audioCtx.createOscillator();
     const g = audioCtx.createGain();
     o.type="square"; o.frequency.setValueAtTime(freq,t);
     g.gain.setValueAtTime(0.08,t);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+0.06);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
     o.connect(g).connect(master);
-    o.start(t); o.stop(t+0.06);
+    o.start(t); o.stop(t+dur);
+  }
+  function crash(){
+    if(!started) return;
+    blip(180, 0.12);
+    setTimeout(()=>blip(110, 0.10), 60);
+  }
+
+  // ===== 敵タイプ定義 =====
+  const ENEMY_TYPES = [
+    { name:"car",   img: enemyCar,   w:72, h:120, hitX:26, hitY:42, weight: 70 },
+    { name:"truck", img: enemyTruck, w:86, h:150, hitX:30, hitY:52, weight: 20 },
+    { name:"bike",  img: enemyBike,  w:52, h:120, hitX:20, hitY:42, weight: 10 },
+  ];
+  function pickEnemyType(){
+    const total = ENEMY_TYPES.reduce((s,t)=>s+t.weight,0);
+    let r = Math.random()*total;
+    for(const t of ENEMY_TYPES){
+      r -= t.weight;
+      if(r <= 0) return t;
+    }
+    return ENEMY_TYPES[0];
   }
 
   function laneX(i){ return (viewW/(LANES+1))*(i+1); }
 
   let game;
+
   function reset(){
-    game = { speed:280, dist:0, lane:2, obs:[], spawnT:0, spawnR:0.62, over:false, scroll:0 };
+    game = {
+      speed:280, dist:0, lane:2,
+      obs:[],
+      spawnT:0, spawnR:0.62,
+      over:false,
+      scroll:0
+    };
     restartBtn.style.display="none";
     if(started) engineGain.gain.setTargetAtTime(0.08, audioCtx.currentTime, 0.15);
   }
   reset();
 
   function spawn(){
-    game.obs.push({ lane: Math.floor(Math.random()*LANES), y:-90 });
+    const type = pickEnemyType();
+    game.obs.push({
+      lane: Math.floor(Math.random()*LANES),
+      y: -120,
+      type
+    });
   }
 
   function update(dt){
     if(game.over) return;
+
     game.dist += game.speed*dt*0.02;
-    scoreEl.textContent = Math.floor(game.dist);
+    const distInt = Math.floor(game.dist);
+    scoreEl.textContent = distInt;
+
     game.speed += 12*dt;
     setEngine(game.speed);
 
@@ -142,31 +224,50 @@
 
     for(const o of game.obs){
       o.y += game.speed*dt;
+
       const ox = laneX(o.lane), oy = o.y;
-      if(Math.abs(ox-px)<26 && Math.abs(oy-py)<42){
+      const hx = o.type.hitX, hy = o.type.hitY;
+
+      if(Math.abs(ox - px) < hx && Math.abs(oy - py) < hy){
         game.over = true;
         restartBtn.style.display="block";
+        crash();
         if(started) engineGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.12);
+
+        // BEST更新
+        if(distInt > best){
+          best = distInt;
+          bestEl.textContent = best;
+          saveBest(best);
+        }
       }
     }
-    game.obs = game.obs.filter(o=>o.y<viewH+140);
+
+    game.obs = game.obs.filter(o=>o.y<viewH+180);
     game.scroll = (game.scroll + game.speed*dt) % 60;
   }
 
-  function drawCar(img,x,y){
-    if(img && img.complete) ctx.drawImage(img, x-36, y-60, 72, 120);
-    else { ctx.fillStyle="#4af"; ctx.fillRect(x-18,y-30,36,60); }
+  function drawCar(img, cx, cy, w, h){
+    if(img && img.complete){
+      ctx.drawImage(img, cx - w/2, cy - h/2, w, h);
+    } else {
+      ctx.fillStyle="#4af";
+      ctx.fillRect(cx - w/4, cy - h/4, w/2, h/2);
+    }
   }
 
   function render(){
+    // road
     ctx.fillStyle="#1f1f1f"; ctx.fillRect(0,0,viewW,viewH);
 
+    // lane lines
     ctx.strokeStyle="rgba(255,255,255,0.18)"; ctx.lineWidth=2;
     for(let i=0;i<LANES;i++){
       const x=laneX(i);
       ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,viewH); ctx.stroke();
     }
 
+    // center dash (speed feel)
     ctx.strokeStyle="rgba(255,255,255,0.35)"; ctx.lineWidth=3;
     const cx=viewW/2;
     for(let y=-60;y<viewH+60;y+=60){
@@ -174,14 +275,22 @@
       ctx.beginPath(); ctx.moveTo(cx,yy); ctx.lineTo(cx,yy+28); ctx.stroke();
     }
 
-    drawCar(playerCar, laneX(game.lane), viewH-120);
-    for(const o of game.obs) drawCar(enemyCar, laneX(o.lane), o.y);
+    // player
+    drawCar(playerCar, laneX(game.lane), viewH-120, 72, 120);
+
+    // enemies
+    for(const o of game.obs){
+      const t = o.type;
+      drawCar(t.img, laneX(o.lane), o.y, t.w, t.h);
+    }
 
     if(game.over){
       ctx.fillStyle="rgba(0,0,0,0.55)"; ctx.fillRect(0,0,viewW,viewH);
       ctx.fillStyle="#fff"; ctx.textAlign="center";
       ctx.font="700 30px system-ui,-apple-system,sans-serif";
       ctx.fillText("GAME OVER", viewW/2, viewH/2);
+      ctx.font="14px system-ui,-apple-system,sans-serif";
+      ctx.fillText("BESTは端末に保存されます", viewW/2, viewH/2 + 26);
     }
   }
 
@@ -198,17 +307,19 @@
   canvas.addEventListener("pointerdown",(e)=>{
     startAudioOnce();
     if(game.over) return;
+
     const lane = Math.floor((e.clientX/viewW)*LANES);
     const next = Math.max(0, Math.min(LANES-1, lane));
-    if(next !== game.lane) blip(620);
+    if(next !== game.lane) blip(620, 0.05);
     game.lane = next;
   });
 
   restartBtn.addEventListener("click", ()=>{
     startAudioOnce();
-    blip(740);
+    blip(740, 0.06);
     reset();
   });
+
 })();
 </script>
 </body>
